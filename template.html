@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pucca &amp; Garu | App Club</title>
+    <link rel="stylesheet" href="club.css" />
+    <script src="club.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#apps">Skip to apps</a>
+    <header>
+      <div class="wrap">
+        <strong><span aria-hidden="true">♥</span> App Club</strong
+        ><a href="https://github.com/erritum-poc-ai">erritum-poc-ai ↗</a>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="hero">
+        <div>
+          <h1>Pucca <span>&amp;</span> Garu</h1>
+          <p>One home for games, creative tools and more.</p>
+        </div>
+        <img src="duo.svg" width="440" height="248" alt="" />
+      </section>
+      <section id="apps" tabindex="-1">
+        <div class="tools">
+          <h2>Explore apps</h2>
+          <span role="status"><!--count--></span>
+          <label
+            ><svg
+              aria-hidden="true"
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="10" cy="10" r="7" />
+              <path d="m15 15 6 6" /></svg
+            ><input
+              type="search"
+              placeholder="Search apps"
+              aria-label="Search apps"
+          /></label>
+          <select aria-label="Sort apps">
+            <option value="title">Name A–Z</option>
+            <option value="date">Recently updated</option>
+          </select>
+        </div>
+        <div id="grid"><!--cards--></div>
+        <div id="empty" hidden>
+          <p>No matching apps.</p>
+          <button type="button">Clear search</button>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      Unofficial fan collection <span aria-hidden="true">♥</span>
+      <a href="https://github.com/erritum-poc-ai/pucca-garu-portal"
+        >About this portal ↗</a
+      >
+    </footer>
+  </body>
+</html>
