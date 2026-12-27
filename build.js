@@ -40,7 +40,7 @@ function card(a) {
     e(a.title) +
     ' on GitHub">GitHub ↗</a>';
   return `<article data-category="${a.category}" data-name="${e(a.name)}" data-updated="${e(a.updated)}">
-<img src="${a.art}.svg" alt="" width="400" height="210">
+<img src="${a.art}.svg" alt="" width="400" height="210" />
 <div class="body"><span class="tag">${a.category}</span><h3>${e(a.title)}</h3>
 <p>${e(a.summary)}</p><div class="actions">${a.live ? '<a class="primary" href="' + e(a.live) + '" aria-label="Open ' + e(a.title) + '">Open app ↗</a>' : ""}${source}</div></div></article>`;
 }
@@ -54,7 +54,7 @@ await copyFile(font + "LICENSE", "dist/font-license.txt");
 await writeFile(
   "dist/index.html",
   (await readFile("template.html", "utf8"))
-    .replaceAll(" />", ">")
+
     .replace("<!--cards-->", () => apps.map(card).join(""))
     .replace(
       "<!--count-->",
