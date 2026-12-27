@@ -38,3 +38,83 @@ test("untrusted metadata cannot inject markup or executable links", () => {
     assert.equal(safeUrl(url), null);
   assert.equal(safeUrl("https://example.com"), "https://example.com/");
 });
+import { discover, hosted } from "../discovery.js";
+test("only probes approved HTTPS providers without credentials or signed URLs", () => {
+  for (const url of [
+    "https://cloudfront.net.evil.test",
+    "https://another-org.github.io",
+    "https://127.0.0.1",
+    "https://a.pages.dev/?signature=test",
+    "http://a.pages.dev",
+    "https://evil@a.pages.dev",
+  ])
+    assert.equal(hosted(url), null);
+});
+test("discovers Azure, AWS and Cloudflare deployments and skips previews", async () => {
+  for (const host of [
+    "app.4.azurestaticapps.net",
+    "a.azurewebsites.net",
+    "d123.cloudfront.net",
+    "main.id.amplifyapp.com",
+    "app.pages.dev",
+    "app.dev.workers.dev",
+  ]) {
+    const url = "https://" + host + "/";
+    const api = async (path) =>
+      path.endsWith("/statuses?per_page=1")
+        ? [{ state: "success", environment_url: url }]
+        : [
+            { id: 1, environment: "preview" },
+            { id: 2, environment: "production" },
+          ];
+    assert.equal(await discover(r, "", api, async () => true), url);
+  }
+});
+test("ignores failed deployments and rejects unreachable links", async () => {
+  const api = async (path) =>
+    path.includes("statuses")
+      ? [{ state: "failure", environment_url: "https://bad.pages.dev/" }]
+      : [{ id: 1, environment: "prod" }];
+  const checks = [];
+  assert.equal(
+    await discover(
+      { ...r, has_pages: true },
+      "[Play now](https://new-app.pages.dev)",
+      api,
+      async (url) => {
+        checks.push(url);
+        return url.includes("pages.dev");
+      },
+    ),
+    "https://new-app.pages.dev/",
+  );
+  assert.deepEqual(checks, [
+    "https://erritum-poc-ai.github.io/new-app/",
+    "https://new-app.pages.dev/",
+  ]);
+});
+test("Pages discovery and private repository isolation", async () => {
+  const empty = async () => [];
+  assert.equal(
+    await discover({ ...r, has_pages: true }, "", empty, async () => true),
+    "https://erritum-poc-ai.github.io/new-app/",
+  );
+  assert.equal(
+    await discover(
+      { ...r, private: true, homepage: "https://example.com" },
+      "",
+      assert.fail,
+      assert.fail,
+    ),
+    null,
+  );
+  assert.equal(
+    await discover(
+      { ...r, name: "pucca-avatar-studio" },
+      "",
+      async () => [{ id: 1, environment: "dev" }],
+      assert.fail,
+    ),
+    null,
+  );
+});

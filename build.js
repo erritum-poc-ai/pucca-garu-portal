@@ -1,5 +1,6 @@
 import { cp, copyFile, readFile, writeFile } from "node:fs/promises";
 import { app, eligible, escape as e, org } from "./catalog.js";
+import { discover } from "./discovery.js";
 async function api(path, raw = false) {
   const headers = {
     Accept: raw
@@ -23,15 +24,17 @@ for (let page = 1; ; page++) {
     "orgs/" + org + "/repos?type=public&per_page=100&page=" + page,
   );
   for (const r of repos.filter(eligible)) {
-    const item =
-      app(r) ||
-      app(r, await api("repos/" + org + "/" + r.name + "/readme", true));
-    if (item) apps.push(item);
+    const readme = await api("repos/" + org + "/" + r.name + "/readme", true);
+    const item = app(r, readme);
+    if (item) {
+      item.live = await discover(r, readme, api);
+      apps.push(item);
+    }
   }
   if (repos.length < 100) break;
 }
 apps.sort((a, b) => a.title.localeCompare(b.title, "en"));
-console.log(apps.map((x) => x.name));
+console.log(apps.map((x) => [x.name, x.live ? "launch" : "source only"]));
 function card(a) {
   const source =
     '<a href="' +

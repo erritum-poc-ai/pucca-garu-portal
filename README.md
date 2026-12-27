@@ -8,7 +8,17 @@ The App Club workflow builds a static directory on pushes to main, manual runs a
 
 Publish an active public repository in erritum-poc-ai and include Pucca or Garu in its name, description, topics or first 32,768 README characters. Matching ignores case and includes substrings. Add a `game` topic for the Games badge. Forks, archived or disabled repositories and the directory itself are skipped. A mention in an unrelated project can produce a false match.
 
-Set the repository Website field to the public HTTPS app URL for an Open app button. Only use trusted destinations. Links are external and the directory does not verify their content or deploy those apps. New entries use the repository name, description and a default illustration. Customize specific cards in catalog.js.
+The Open app button uses the first available source in this order.
+
+1. The repository's HTTPS Website field. Explicit custom domains are linked without sending build requests to arbitrary hosts.
+2. Successful GitHub deployments with a published environment or target URL. The build checks up to five non-transient deployments named production, prod, live, public or github-pages from the latest 30 records.
+3. The organization's standard GitHub Pages URL when Pages is enabled.
+4. A public README link labeled Open app, Play now, Live demo, Live app, Production or Play online.
+5. Pucca Playroom's approved Azure URL, because its original deployment only recorded the hostname in its build log. This exception requires the original repository ID and name.
+
+Automatic checks cover Azure Static Web Apps and App Service, AWS CloudFront, Amplify and App Runner, Cloudflare Pages and Workers, and this organization's GitHub Pages. They require HTTPS and a direct HTML response with status 200 within eight seconds. No GitHub token is sent to hosting providers. Reachability does not guarantee that an app works or that its content is safe.
+
+The portal reads public GitHub metadata, not cloud accounts or workflow logs. To support changing URLs, publish the production URL as a GitHub deployment environment URL. Apps without a usable link keep their source button. The portal does not deploy the apps themselves. Customize specific cards in catalog.js.
 
 ## Development
 
