@@ -22,17 +22,24 @@ export function hosted(value) {
     return href;
   return null;
 }
-async function online(url) {
+export function allowsToolbar(headers) {
+  return (
+    !headers.has("x-frame-options") &&
+    !/frame-ancestors/i.test(headers.get("content-security-policy") || "")
+  );
+}
+export async function online(url, frames = new Set()) {
   try {
     const response = await fetch(url, {
       redirect: "error",
       signal: AbortSignal.timeout(8000),
     });
     await response.body?.cancel();
-    return (
+    const ok =
       response.status === 200 &&
-      /^text\/html\b/i.test(response.headers.get("content-type") || "")
-    );
+      /^text\/html\b/i.test(response.headers.get("content-type") || "");
+    if (ok && allowsToolbar(response.headers)) frames.add(url);
+    return ok;
   } catch {
     return false;
   }

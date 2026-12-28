@@ -38,7 +38,7 @@ test("untrusted metadata cannot inject markup or executable links", () => {
     assert.equal(safeUrl(url), null);
   assert.equal(safeUrl("https://example.com"), "https://example.com/");
 });
-import { discover, hosted } from "../discovery.js";
+import { allowsToolbar, discover, hosted } from "../discovery.js";
 test("only probes approved HTTPS providers without credentials or signed URLs", () => {
   for (const url of [
     "https://cloudfront.net.evil.test",
@@ -116,5 +116,21 @@ test("Pages discovery and private repository isolation", async () => {
       assert.fail,
     ),
     null,
+  );
+});
+
+test("respect app framing restrictions", () => {
+  assert.equal(allowsToolbar(new Headers()), true);
+  assert.equal(
+    allowsToolbar(new Headers({ "X-Frame-Options": "DENY" })),
+    false,
+  );
+  assert.equal(
+    allowsToolbar(
+      new Headers({
+        "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+      }),
+    ),
+    false,
   );
 });

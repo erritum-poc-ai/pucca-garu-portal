@@ -17,7 +17,9 @@ for (const entry of await readdir("dist", { withFileTypes: true })) {
     });
 }
 createServer((req, res) => {
-  const asset = assets.get(req.url === "/" ? "/index.html" : req.url);
+  const asset = assets.get(
+    req.url === "/" ? "/index.html" : req.url.split("?")[0],
+  );
   if (!asset) {
     res.writeHead(404).end();
     return;

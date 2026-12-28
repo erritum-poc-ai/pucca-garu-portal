@@ -49,3 +49,50 @@ for (const width of [320, 1280])
     expect(dates).toEqual([...dates].sort().reverse());
     expect(errors).toEqual([]);
   });
+
+for (const width of [320, 1280])
+  test("exit restores catalog " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 760 });
+    await page.goto("/");
+    const link = page.locator('[data-return="toolbar"]').first();
+    test.skip(!(await link.count()), "No embeddable app in this build");
+    const title = await link
+      .locator("xpath=ancestor::article")
+      .locator("h3")
+      .innerText();
+    const input = page.getByRole("searchbox");
+    await input.fill(title);
+    await page.getByRole("combobox").selectOption("date");
+    const app = page.getByRole("link", {
+      name: "Open app — " + title,
+      exact: true,
+    });
+    await page.route(await app.getAttribute("href"), (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: '<!doctype html><html lang="en"><title>Example</title><main>Test app</main></html>',
+      }),
+    );
+    await app.click();
+    const exit = page.getByRole("button", { name: "Back to portal" });
+    await expect(exit).toBeInViewport();
+    await expect(
+      page.frameLocator("iframe").getByText("Test app"),
+    ).toBeVisible();
+    const scan = await new AxeBuilder({ page })
+      .include("#viewer")
+      .exclude("iframe")
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(scan.violations).toEqual([]);
+    await exit.click();
+    await expect(page.locator("iframe")).toHaveCount(0);
+    await expect(input).toHaveValue(title);
+    await expect(page.getByRole("combobox")).toHaveValue("date");
+    await expect(app).toBeFocused();
+    await expect(page).toHaveURL(/\/$/);
+    await app.click();
+    await page.goBack();
+    await expect(page.locator("dialog")).not.toBeVisible();
+    await expect(app).toBeFocused();
+  });

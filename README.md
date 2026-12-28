@@ -31,3 +31,9 @@ Run `npm test`, `npm run lint`, `npm audit` and `npm run e2e`. CI tests pull req
 Target WCAG 2.2 AA. Chromium tests cover search, sort, keyboard focus, reflow and automated axe rules at 320 and 1280 pixels. For manual review check keyboard order and visible focus, screen reader announcements after filtering, zoom to 400%, forced colors and touch targets. Automated checks alone cannot establish conformance.
 
 Unofficial fan project. Nunito is distributed under the SIL Open Font License bundled with the site.
+
+## Returning to App Club
+
+Compatible apps open in a sandboxed viewer. **Back to portal** closes the viewer, removes the app and returns focus to its card. Browser Back also closes the viewer. Use **New tab** to open the standalone app if a feature needs access unavailable inside a frame.
+
+Sunset Run blocks framing. The portal adds `?from=app-club` to activate the game's own return link. Other apps with frame restrictions or unverified custom hosts open in a new tab so the directory remains available.

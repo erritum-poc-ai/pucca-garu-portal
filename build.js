@@ -1,6 +1,7 @@
 import { cp, copyFile, readFile, writeFile } from "node:fs/promises";
 import { app, eligible, escape as e, org } from "./catalog.js";
-import { discover } from "./discovery.js";
+import { discover, online } from "./discovery.js";
+const frames = new Set();
 async function api(path, raw = false) {
   const headers = {
     Accept: raw
@@ -27,7 +28,7 @@ for (let page = 1; ; page++) {
     const readme = await api("repos/" + org + "/" + r.name + "/readme", true);
     const item = app(r, readme);
     if (item) {
-      item.live = await discover(r, readme, api);
+      item.live = await discover(r, readme, api, (url) => online(url, frames));
       apps.push(item);
     }
   }
@@ -35,6 +36,21 @@ for (let page = 1; ; page++) {
 }
 apps.sort((a, b) => a.title.localeCompare(b.title, "en"));
 console.log(apps.map((x) => [x.name, x.live ? "launch" : "source only"]));
+function launch(a) {
+  if (!a.live) return "";
+  const url = new URL(a.live);
+  let mode = 'target="_blank" rel="noopener noreferrer"';
+  let label = "Open app in new tab";
+  if (a.name === "sunset-run") {
+    url.searchParams.set("from", "app-club");
+    mode = 'data-return="native"';
+    label = "Open app";
+  } else if (frames.has(a.live)) {
+    mode = 'data-return="toolbar"';
+    label = "Open app";
+  }
+  return `<a class="primary" href="${e(url.href)}" ${mode} aria-label="${label} — ${e(a.title)}">${label}${mode.startsWith("target") ? " ↗" : ""}</a>`;
+}
 function card(a) {
   const source =
     '<a href="' +
@@ -45,7 +61,7 @@ function card(a) {
   return `<article data-category="${a.category}" data-name="${e(a.name)}" data-updated="${e(a.updated)}">
 <img src="${a.art}.svg" alt="" width="400" height="210" />
 <div class="body"><span class="tag">${a.category}</span><h3>${e(a.title)}</h3>
-<p>${e(a.summary)}</p><div class="actions">${a.live ? '<a class="primary" href="' + e(a.live) + '" aria-label="Open app — ' + e(a.title) + '">Open app ↗</a>' : ""}${source}</div></div></article>`;
+<p>${e(a.summary)}</p><div class="actions">${launch(a)}${source}</div></div></article>`;
 }
 await cp("public", "dist", { recursive: true });
 const font = "node_modules/@fontsource-variable/nunito/";
@@ -58,6 +74,11 @@ await writeFile(
   "dist/index.html",
   (await readFile("template.html", "utf8"))
 
+    .replace(
+      "FRAME_ORIGINS",
+      [...new Set([...frames].map((url) => new URL(url).origin))].join(" ") ||
+        "'none'",
+    )
     .replace("<!--cards-->", () => apps.map(card).join(""))
     .replace(
       "<!--count-->",
