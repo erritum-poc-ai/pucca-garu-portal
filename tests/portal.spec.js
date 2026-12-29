@@ -1,5 +1,71 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { launchModes } from "./launch-fixture.js";
+
+const modifier = process.platform === "darwin" ? "Meta" : "Control";
+const modes = Object.fromEntries(launchModes.map((mode) => [mode.id, mode]));
+const launchCases = [
+  {
+    name: "target=_blank Ctrl/Cmd-click isolates the portal opener",
+    mode: modes["new-tab"],
+    options: { modifiers: [modifier] },
+  },
+  {
+    name: "target=_blank middle-click isolates the portal opener",
+    mode: modes["new-tab"],
+    options: { button: "middle" },
+  },
+  {
+    name: "toolbar Ctrl/Cmd-click isolates the portal opener",
+    mode: modes.toolbar,
+    options: { modifiers: [modifier] },
+  },
+  {
+    name: "toolbar middle-click isolates the portal opener",
+    mode: modes.toolbar,
+    options: { button: "middle" },
+  },
+  {
+    name: "native return Ctrl/Cmd-click isolates the portal opener",
+    mode: modes.native,
+    options: { modifiers: [modifier] },
+  },
+  {
+    name: "native return middle-click isolates the portal opener",
+    mode: modes.native,
+    options: { button: "middle" },
+  },
+];
+
+test("app launches isolate the portal opener", async ({ page }) => {
+  await page.goto("/launch-fixture.html");
+  for (const mode of launchModes) {
+    const link = page.locator(mode.selector);
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAttribute("href", mode.destination);
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  }
+});
+
+for (const launchCase of launchCases)
+  test(launchCase.name, async ({ page, context }) => {
+    await page.goto("/launch-fixture.html");
+    const link = page.locator(launchCase.mode.selector);
+    await expect(link).toHaveAttribute("href", launchCase.mode.destination);
+    const openedPage = context.waitForEvent("page");
+    await link.click(launchCase.options);
+    const appPage = await openedPage;
+    try {
+      await expect(
+        appPage.getByText(launchCase.mode.marker, { exact: true }),
+      ).toBeVisible();
+      await expect(appPage).toHaveURL(launchCase.mode.destination);
+      expect(await appPage.evaluate(() => window.opener === null)).toBe(true);
+    } finally {
+      await appPage.close();
+    }
+  });
+
 for (const width of [320, 1280])
   test("accessible catalog " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
