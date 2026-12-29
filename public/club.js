@@ -43,7 +43,7 @@ function showApp(link) {
   viewer.querySelector("a").href = link.href;
   const frame = document.createElement("iframe");
   frame.title = name;
-  frame.setAttribute("sandbox", "allow-scripts allow-downloads");
+  frame.setAttribute("sandbox", "allow-scripts");
   frame.referrerPolicy = "no-referrer";
   frame.src = link.href;
   viewer.append(frame);
