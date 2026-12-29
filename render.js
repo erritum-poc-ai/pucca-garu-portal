@@ -3,6 +3,7 @@ import { escape as e } from "./catalog.js";
 export function launch(a, frames) {
   if (!a.live) return "";
   const url = new URL(a.live);
+  if (url.origin === "https://pucca-garu-portal.pages.dev") return "";
   let mode = 'target="_blank"';
   let label = "Open app in new tab";
   if (a.name === "sunset-run") {
