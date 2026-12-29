@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { readFile, readdir } from "node:fs/promises";
 import { card as launchCard } from "../render.js";
-import { launchFrames, launchModes } from "./launch-fixture.js";
+import { launchFrames, launchModes, sourceOnlyApp } from "./launch-fixture.js";
 
 const portalOrigin = "http://127.0.0.1:4372";
 const appOrigin = "http://127.0.0.1:4373";
@@ -29,6 +29,7 @@ async function loadAssets(directory) {
 }
 
 const assets = await loadAssets("dist");
+const launchApps = [...launchModes.map((mode) => mode.app), sourceOnlyApp];
 const launchFixture = (await readFile("template.html", "utf8"))
   .replace(
     "FRAME_ORIGINS",
@@ -37,9 +38,9 @@ const launchFixture = (await readFile("template.html", "utf8"))
     ) || "'none'",
   )
   .replace("<!--cards-->", () =>
-    launchModes.map((mode) => launchCard(mode.app, launchFrames)).join(""),
+    launchApps.map((app) => launchCard(app, launchFrames)).join(""),
   )
-  .replace("<!--count-->", launchModes.length + " apps");
+  .replace("<!--count-->", launchApps.length + " apps");
 assets.set("/launch-fixture.html", {
   mime: "text/html",
   data: launchFixture,
