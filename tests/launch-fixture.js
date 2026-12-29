@@ -55,3 +55,14 @@ export const launchModes = [
 export const launchFrames = new Set([
   launchModes.find((mode) => mode.id === "toolbar").app.live,
 ]);
+
+export const sourceOnlyApp = {
+  title: "Source Only Fixture",
+  summary: "Exercises catalog behavior when discovery has no live link.",
+  category: "Apps",
+  art: "default",
+  name: "pucca-source-only",
+  source: "https://github.com/erritum-poc-ai/pucca-source-only",
+  live: null,
+  updated: "2026-01-04T00:00:00Z",
+};

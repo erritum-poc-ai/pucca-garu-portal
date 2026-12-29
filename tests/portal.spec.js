@@ -47,6 +47,21 @@ test("app launches isolate the portal opener", async ({ page }) => {
   }
 });
 
+test("source-only cards remain usable without live links", async ({ page }) => {
+  await page.goto("/launch-fixture.html");
+  const sourceOnly = page.locator('[data-name="pucca-source-only"]');
+  await expect(sourceOnly).toHaveCount(1);
+  await expect(sourceOnly.locator("a.primary")).toHaveCount(0);
+  await expect(
+    sourceOnly.getByRole("link", {
+      name: "View Source Only Fixture on GitHub",
+    }),
+  ).toHaveAttribute(
+    "href",
+    "https://github.com/erritum-poc-ai/pucca-source-only",
+  );
+});
+
 for (const launchCase of launchCases)
   test(launchCase.name, async ({ page, context }) => {
     await page.goto("/launch-fixture.html");

@@ -49,15 +49,17 @@ export function safeUrl(value) {
   }
   return null;
 }
-export function app(r, readme = "") {
+export function app(r, readme = "", { preserveKnown = false } = {}) {
+  const knownApp = Object.hasOwn(known, r.name);
   if (
     !eligible(r) ||
-    !/(pucca|garu)/i.test(
-      [r.name, r.description, ...(r.topics || []), readme].join(" "),
-    )
+    ((!knownApp || !preserveKnown) &&
+      !/(pucca|garu)/i.test(
+        [r.name, r.description, ...(r.topics || []), readme].join(" "),
+      ))
   )
     return null;
-  const [title, summary, category, art] = Object.hasOwn(known, r.name)
+  const [title, summary, category, art] = knownApp
     ? known[r.name]
     : [
         r.name.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
