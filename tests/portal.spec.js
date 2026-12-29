@@ -50,49 +50,164 @@ for (const width of [320, 1280])
     expect(errors).toEqual([]);
   });
 
-for (const width of [320, 1280])
-  test("exit restores catalog " + width, async ({ page }) => {
-    await page.setViewportSize({ width, height: 760 });
-    await page.goto("/");
-    const link = page.locator('[data-return="toolbar"]').first();
-    test.skip(!(await link.count()), "No embeddable app in this build");
-    const title = await link
-      .locator("xpath=ancestor::article")
-      .locator("h3")
-      .innerText();
-    const input = page.getByRole("searchbox");
-    await input.fill(title);
-    await page.getByRole("combobox").selectOption("date");
-    const app = page.getByRole("link", {
-      name: "Open app — " + title,
-      exact: true,
-    });
-    await page.route(await app.getAttribute("href"), (route) =>
-      route.fulfill({
-        contentType: "text/html",
-        body: '<!doctype html><html lang="en"><title>Example</title><main>Test app</main></html>',
-      }),
-    );
-    await app.click();
-    const exit = page.getByRole("button", { name: "Back to portal" });
-    await expect(exit).toBeInViewport();
-    await expect(
-      page.frameLocator("iframe").getByText("Test app"),
-    ).toBeVisible();
-    const scan = await new AxeBuilder({ page })
-      .include("#viewer")
-      .exclude("iframe")
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-      .analyze();
-    expect(scan.violations).toEqual([]);
-    await exit.click();
+const portalOrigin = "http://127.0.0.1:4372";
+const appOrigin = "http://127.0.0.1:4373";
+const fixtureUrl = portalOrigin + "/toolbar-fixture/";
+const fixtures = [
+  {
+    name: "same-origin",
+    title: "Same-origin fixture",
+    href: portalOrigin + "/toolbar-fixture/apps/same-origin",
+    marker: "same-origin app",
+    downloadName: "same-origin-fixture.txt",
+    downloadContents: "same-origin download\n",
+    width: 320,
+  },
+  {
+    name: "cross-origin",
+    title: "Cross-origin fixture",
+    href: appOrigin + "/cross-origin",
+    marker: "cross-origin app",
+    downloadName: "cross-origin-fixture.txt",
+    downloadContents: "cross-origin download\n",
+    width: 1280,
+  },
+];
+
+async function openFixture(page, fixture) {
+  await page.goto(fixtureUrl);
+  const input = page.getByRole("searchbox");
+  await input.fill(fixture.title);
+  await page.getByRole("combobox").selectOption("date");
+  const app = page.getByRole("link", {
+    name: "Open app — " + fixture.title,
+    exact: true,
+  });
+  await app.click();
+  return { app, input };
+}
+
+async function expectIsolatedApp(page, fixture) {
+  const iframe = page.locator("iframe");
+  await expect(iframe).toHaveAttribute(
+    "sandbox",
+    "allow-scripts allow-downloads",
+  );
+  await expect(iframe).toHaveAttribute("src", fixture.href);
+  const frame = page.frameLocator("iframe");
+  await expect(frame.getByTestId("destination-marker")).toHaveText(
+    fixture.marker,
+  );
+  await expect(frame.locator("#script-status")).toHaveText("executed");
+  await expect(frame.locator("#parent-read")).toHaveText("SecurityError");
+  const parentWrite = await page
+    .locator("html")
+    .getAttribute("data-iframe-write");
+  expect(parentWrite).toBeNull();
+  return frame;
+}
+
+async function downloadContents(download) {
+  const stream = await download.createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(chunk);
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+for (const fixture of fixtures) {
+  test(
+    fixture.name + " toolbar launch is isolated and closes",
+    async ({ page }) => {
+      await page.setViewportSize({ width: fixture.width, height: 760 });
+      const { app, input } = await openFixture(page, fixture);
+      const exit = page.getByRole("button", { name: "Back to portal" });
+      await expect(exit).toBeInViewport();
+      const frame = await expectIsolatedApp(page, fixture);
+
+      const downloadPromise = page.waitForEvent("download");
+      await frame.getByRole("link", { name: "Download fixture" }).click();
+      const download = await downloadPromise;
+      expect(download.suggestedFilename()).toBe(fixture.downloadName);
+      expect(await downloadContents(download)).toBe(fixture.downloadContents);
+
+      const popupPromise = page.waitForEvent("popup");
+      await page.getByRole("link", { name: "New tab for this app" }).click();
+      const popup = await popupPromise;
+      await expect(popup).toHaveURL(fixture.href);
+      await expect(popup.getByTestId("destination-marker")).toHaveText(
+        fixture.marker,
+      );
+      expect(await popup.evaluate(() => window.opener === null)).toBe(true);
+      await popup.close();
+
+      const scan = await new AxeBuilder({ page })
+        .include("#viewer")
+        .exclude("iframe")
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(scan.violations).toEqual([]);
+      await exit.click();
+      await expect(page.locator("iframe")).toHaveCount(0);
+      await expect(page.locator("dialog")).not.toBeVisible();
+      await expect(input).toHaveValue(fixture.title);
+      await expect(page.getByRole("combobox")).toHaveValue("date");
+      await expect(app).toBeFocused();
+      await expect(page).toHaveURL(fixtureUrl);
+    },
+  );
+
+  test(fixture.name + " browser Back restores catalog", async ({ page }) => {
+    const { app, input } = await openFixture(page, fixture);
+    await expectIsolatedApp(page, fixture);
+    await page.goBack();
     await expect(page.locator("iframe")).toHaveCount(0);
-    await expect(input).toHaveValue(title);
+    await expect(page.locator("dialog")).not.toBeVisible();
+    await expect(input).toHaveValue(fixture.title);
     await expect(page.getByRole("combobox")).toHaveValue("date");
     await expect(app).toBeFocused();
-    await expect(page).toHaveURL(/\/$/);
-    await app.click();
-    await page.goBack();
-    await expect(page.locator("dialog")).not.toBeVisible();
-    await expect(app).toBeFocused();
+    await expect(page).toHaveURL(fixtureUrl);
   });
+}
+
+test("cross-origin navigation stays isolated in the same iframe", async ({
+  page,
+}) => {
+  const fixture = fixtures[1];
+  await openFixture(page, fixture);
+  await expectIsolatedApp(page, fixture);
+  const iframe = page.locator("iframe");
+  await iframe.evaluate((element) => {
+    element.dataset.navigationIdentity = "original-frame";
+  });
+
+  await page
+    .frameLocator("iframe")
+    .getByRole("link", { name: "Navigate to portal origin" })
+    .click();
+
+  const destination = page.frameLocator("iframe");
+  await expect(destination.getByTestId("destination-marker")).toHaveText(
+    "portal-origin destination",
+  );
+  await expect(destination.locator("#script-status")).toHaveText("executed");
+  await expect(destination.locator("#parent-read")).toHaveText("SecurityError");
+  await expect(iframe).toHaveAttribute(
+    "data-navigation-identity",
+    "original-frame",
+  );
+  await expect(iframe).toHaveAttribute(
+    "sandbox",
+    "allow-scripts allow-downloads",
+  );
+  await expect(iframe).toHaveAttribute("src", fixture.href);
+  const embeddedFrame = page
+    .frames()
+    .find((frame) => frame.parentFrame() === page.mainFrame());
+  expect(embeddedFrame?.url()).toBe(
+    portalOrigin + "/toolbar-fixture/apps/portal-destination",
+  );
+  const parentWrite = await page
+    .locator("html")
+    .getAttribute("data-iframe-write");
+  expect(parentWrite).toBeNull();
+});
