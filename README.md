@@ -8,6 +8,8 @@ The App Club workflow builds a static directory on pushes to main, manual runs a
 
 Cloudflare Pages serves the tested `dist` bundle at https://pucca-garu-portal.pages.dev/. Keep this project exclusive to the portal. Other repositories must publish on separate origins. The former GitHub Pages path shares an origin with independent apps and must stay unpublished.
 
+Pull requests run App Club validation, which builds and tests the site and verifies the uploaded ZIP digest and required assets. App Club calls the same validation workflow before publishing from main. The publishing job checks the digest again before extracting the site.
+
 The publish job uses the main-only `cloudflare-pages` environment with the `CLOUDFLARE_ACCOUNT_ID` variable and `CLOUDFLARE_API_TOKEN` secret. The token grants Pages Write across the account. Keep it out of build and pull request jobs.
 
 ## Add an app
