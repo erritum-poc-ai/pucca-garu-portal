@@ -1,8 +1,14 @@
 # Pucca & Garu App Club
 
-[Visit the directory](https://erritum-poc-ai.github.io/pucca-garu-portal/)
+[Visit the directory](https://pucca-garu-portal.pages.dev/)
 
 The App Club workflow builds a static directory on pushes to main, manual runs and hourly at minute 17 UTC. Schedules can be delayed. If GitHub disables a schedule after prolonged repository inactivity, re-enable it under Actions → App Club. Use **Run workflow** for an immediate refresh.
+
+## Hosting
+
+Cloudflare Pages serves the tested `dist` bundle at https://pucca-garu-portal.pages.dev/. Keep this project exclusive to the portal. Other repositories must publish on separate origins. The former GitHub Pages path shares an origin with independent apps and must stay unpublished.
+
+The publish job uses the main-only `cloudflare-pages` environment with the `CLOUDFLARE_ACCOUNT_ID` variable and `CLOUDFLARE_API_TOKEN` secret. The token grants Pages Write across the account. Keep it out of build and pull request jobs.
 
 ## Add an app
 

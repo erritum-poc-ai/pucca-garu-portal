@@ -1,3 +1,4 @@
+import { launch } from "../render.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { app, org, escape, safeUrl } from "../catalog.js";
@@ -132,5 +133,18 @@ test("respect app framing restrictions", () => {
       }),
     ),
     false,
+  );
+});
+
+test("the production portal origin cannot be an app destination", () => {
+  const live = "https://pucca-garu-portal.pages.dev:443/other/";
+  for (const name of ["other", "sunset-run"]) {
+    for (const frames of [new Set(), new Set([live])])
+      assert.equal(launch({ name, live }, frames), "");
+  }
+  const app = "https://erritum-poc-ai.github.io/other/";
+  assert.match(
+    launch({ name: "other", title: "Other", live: app }, new Set([app])),
+    /data-return="toolbar"/,
   );
 });
