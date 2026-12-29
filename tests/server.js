@@ -1,5 +1,8 @@
 import { createServer } from "node:http";
 import { readFile, readdir } from "node:fs/promises";
+import { card } from "../render.js";
+import { launchFrames, launchModes } from "./launch-fixture.js";
+
 const assets = new Map();
 for (const entry of await readdir("dist", { withFileTypes: true })) {
   if (!entry.isFile()) continue;
@@ -16,6 +19,28 @@ for (const entry of await readdir("dist", { withFileTypes: true })) {
       data: await readFile("dist/" + entry.name),
     });
 }
+
+const launchFixture = (await readFile("template.html", "utf8"))
+  .replace(
+    "FRAME_ORIGINS",
+    [...new Set([...launchFrames].map((url) => new URL(url).origin))].join(
+      " ",
+    ) || "'none'",
+  )
+  .replace("<!--cards-->", () =>
+    launchModes.map((mode) => card(mode.app, launchFrames)).join(""),
+  )
+  .replace("<!--count-->", launchModes.length + " apps");
+assets.set("/launch-fixture.html", {
+  mime: "text/html",
+  data: launchFixture,
+});
+for (const mode of launchModes)
+  assets.set(new URL(mode.app.live).pathname, {
+    mime: "text/html",
+    data: `<!doctype html><html lang="en"><title>Launch destination</title><main>${mode.marker}</main></html>`,
+  });
+
 createServer((req, res) => {
   const asset = assets.get(
     req.url === "/" ? "/index.html" : req.url.split("?")[0],
