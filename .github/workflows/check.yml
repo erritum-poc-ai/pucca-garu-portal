@@ -1,0 +1,67 @@
+name: App Club validation
+on:
+  pull_request:
+  workflow_call:
+    outputs:
+      artifact_id:
+        value: ${{ jobs.check.outputs.artifact_id }}
+      artifact_digest:
+        value: ${{ jobs.check.outputs.artifact_digest }}
+permissions: {}
+jobs:
+  check:
+    permissions:
+      contents: read
+    outputs:
+      artifact_id: ${{ steps.upload_export.outputs.artifact-id }}
+      artifact_digest: ${{ steps.upload_export.outputs.artifact-digest }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
+      - run: npm test
+      - run: npm run build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: npm run lint
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - id: upload_export
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: portal-site
+          path: dist
+          if-no-files-found: error
+          retention-days: 2
+  verify_export:
+    name: Verify site archive
+    needs: check
+    permissions:
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the uploaded ZIP and required web assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.check.outputs.artifact_id }}
+          DIGEST: ${{ needs.check.outputs.artifact_digest }}
+        run: |
+          set -euo pipefail
+          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ && "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          zip="$RUNNER_TEMP/export.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > "$zip"
+          echo "$DIGEST  $zip" | sha256sum --check
+          unzip -tq "$zip"
+          for asset in index.html club.css club.js nunito.woff2 font-license.txt; do
+            unzip -p "$zip" "$asset" > "$RUNNER_TEMP/$asset"
+            test -s "$RUNNER_TEMP/$asset"
+          done
